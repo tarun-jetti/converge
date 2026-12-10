@@ -18,6 +18,11 @@
     "@hocuspocus/extension-redis": "^4.7.0",
     "@hocuspocus/server": "^4.7.0",
     "@prisma/client": "^6.19.3",
+    "@types/bcryptjs": "^2.4.6",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/node": "^22.20.2",
     "@upstash/redis": "^1.38.4",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
@@ -25,17 +30,12 @@
     "express": "^5.2.1",
     "ioredis": "^6.0.0",
     "jsonwebtoken": "^9.0.3",
+    "prisma": "^6.19.3",
+    "typescript": "^5.9.3",
     "yjs": "^13.6.32",
     "zod": "^4.6.2"
   },
   "devDependencies": {
-    "@types/bcryptjs": "^2.4.6",
-    "@types/cors": "^2.8.19",
-    "@types/express": "^5.0.6",
-    "@types/jsonwebtoken": "^9.0.10",
-    "@types/node": "^22.20.2",
-    "prisma": "^6.19.3",
-    "tsx": "^4.23.13",
-    "typescript": "^5.9.3"
+    "tsx": "^4.23.13"
   }
 }
