@@ -67,8 +67,21 @@ export async function apiFetch<T>(endpoint: string, options: FetchOptions = {}):
     }
 
     const code = errorData.error?.code || 'UNKNOWN_ERROR';
-    const message = errorData.error?.message || `Request failed with status ${response.status}`;
     const details = errorData.error?.details;
+    let message = errorData.error?.message || `Request failed with status ${response.status}`;
+
+    if (
+      message === 'Invalid request payload' &&
+      details &&
+      typeof details === 'object'
+    ) {
+      const firstFieldError = Object.values(details)
+        .flat()
+        .find((item): item is string => typeof item === 'string' && item.length > 0);
+      if (firstFieldError) {
+        message = firstFieldError;
+      }
+    }
 
     if (response.status === 401) {
       clearAuth();

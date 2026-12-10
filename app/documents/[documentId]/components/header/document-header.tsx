@@ -136,7 +136,7 @@ export function DocumentHeader({
           ) : (
             <>
               <Check className="w-3 h-3 text-emerald-600" />
-              <span className="text-slate-500">Saved locally</span>
+              <span className="text-slate-500">Synced</span>
             </>
           )}
         </div>

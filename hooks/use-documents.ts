@@ -57,6 +57,7 @@ export function useDocuments(isAuthenticated: boolean) {
 
     return () => {
       active = false;
+      setDocuments([]);
     };
   }, [isAuthenticated]);
 

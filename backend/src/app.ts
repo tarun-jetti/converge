@@ -11,10 +11,21 @@ export function createApp(): express.Application {
   // 1. Initialize in-process Event Bus Handlers
   registerEventHandlers();
 
-  // 2. Global Middleware & Production CORS
+  // 2. Global Middleware & Production CORS (supports comma-separated FRONTEND_ORIGIN)
+  const allowedOrigins = (process.env.FRONTEND_ORIGIN ?? 'http://localhost:3000')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
   app.use(
     cors({
-      origin: process.env.FRONTEND_ORIGIN ?? 'http://localhost:3000',
+      origin: (origin, callback) => {
+        if (!origin || allowedOrigins.includes(origin)) {
+          callback(null, true);
+        } else {
+          callback(new Error(`Origin ${origin} not allowed by CORS`));
+        }
+      },
       credentials: true,
     })
   );

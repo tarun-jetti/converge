@@ -145,7 +145,10 @@ export function AuthDialog({
               </Label>
               <Input
                 id="name"
-                placeholder="Ada Lovelace"
+                required
+                minLength={2}
+                maxLength={80}
+                placeholder="Ada Lovelace (min 2 chars)"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 className="h-9 text-sm"
@@ -176,7 +179,8 @@ export function AuthDialog({
               id="password"
               type="password"
               required
-              placeholder="••••••••"
+              minLength={tab === 'register' ? 8 : 1}
+              placeholder={tab === 'register' ? 'At least 8 characters' : '••••••••'}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="h-9 text-sm"

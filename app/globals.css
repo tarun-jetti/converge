@@ -351,3 +351,32 @@ ul[data-type="taskList"] li[data-type="taskItem"][data-checked="true"] > div {
   text-decoration: line-through;
   color: #94a3b8;
 }
+
+/* ==========================================================================
+   TIPTAP COLLABORATION CARETS (Real-time Yjs Awareness Cursors)
+   ========================================================================== */
+.collaboration-carets__caret {
+  border-left: 2px solid #0d0d0d;
+  border-right: 2px solid #0d0d0d;
+  margin-left: -1px;
+  margin-right: -1px;
+  pointer-events: none;
+  position: relative;
+  word-break: normal;
+}
+
+.collaboration-carets__label {
+  border-radius: 6px 6px 6px 0;
+  color: #fff;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 700;
+  left: -1px;
+  line-height: 1.2;
+  padding: 2px 6px;
+  position: absolute;
+  top: -1.45em;
+  user-select: none;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.15);
+}

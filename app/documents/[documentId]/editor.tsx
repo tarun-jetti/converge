@@ -1,8 +1,10 @@
 'use client';
 
-import React, { useState, useMemo, useCallback, useEffect } from 'react';
+import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
+import Collaboration from '@tiptap/extension-collaboration';
+import CollaborationCaret from '@tiptap/extension-collaboration-caret';
 import Underline from '@tiptap/extension-underline';
 import TextAlign from '@tiptap/extension-text-align';
 import Placeholder from '@tiptap/extension-placeholder';
@@ -20,7 +22,8 @@ import Highlight from '@tiptap/extension-highlight';
 import { Color } from '@tiptap/extension-color';
 import { FontSize as FontSizeExtension } from '../../extentions/font-size';
 import { apiFetch } from '@/lib/api';
-import { DocumentItem } from '@/lib/types';
+import { DocumentItem, DocumentCollaborator } from '@/lib/types';
+import { useAuth } from '@/hooks/use-auth';
 
 // Modular Components
 import { DocumentHeader } from './components/header/document-header';
@@ -40,8 +43,8 @@ import { ProfileModal } from './components/modals/profile-modal';
 
 // Hooks & Types
 import { useEditorEvents } from './hooks/use-editor-events';
-import { useDocumentStorage } from './hooks/use-document-storage';
-import { UserProfile, RemoteCursor, ConnectionStatus, PageLayoutMode } from './types';
+import { useCollaboration, getColorForUser, getAvatarText } from './hooks/use-collaboration';
+import { UserProfile, PageLayoutMode } from './types';
 import { getTemplateById, DocTemplate } from '../templates';
 
 export type { UserProfile, RemoteCursor, ConnectionStatus, PageLayoutMode } from './types';
@@ -60,20 +63,28 @@ export default function DocumentEditor({
     return initialTemplateId ? getTemplateById(initialTemplateId) : undefined;
   }, [initialTemplateId]);
 
-  // Document UI State
+  // Auth user + Document metadata State
+  const { user: authUser } = useAuth();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
   const [documentTitle, setDocumentTitle] = useState(
     initialTemplate ? initialTemplate.defaultTitle : 'Untitled Document'
   );
+  const [ownerId, setOwnerId] = useState<string | undefined>(undefined);
+  const [collaborators, setCollaborators] = useState<DocumentCollaborator[]>([]);
 
-  // Sync document title from server on mount
+  // Sync document metadata (title, owner, collaborators) from server on mount
   useEffect(() => {
     if (!documentId || documentId === 'default-doc') return;
     let isMounted = true;
     apiFetch<{ document: DocumentItem }>(`/api/documents/${documentId}`)
       .then((res) => {
-        if (isMounted && res?.document?.title) {
-          setDocumentTitle(res.document.title);
-        }
+        if (!isMounted || !res?.document) return;
+        if (res.document.title) setDocumentTitle(res.document.title);
+        setOwnerId(res.document.ownerId);
+        if (res.document.collaborators) setCollaborators(res.document.collaborators);
       })
       .catch((err) => {
         // Fallback to local or template title silently
@@ -110,143 +121,165 @@ export default function DocumentEditor({
   const [showExportModal, setShowExportModal] = useState(false);
   const [showProfileModal, setShowProfileModal] = useState(false);
 
-  // Collaborator presence state (ready for WebSocket/WebRTC)
-  const [currentUser, setCurrentUser] = useState<UserProfile>({
-    id: 'user-me',
-    name: 'Alex',
-    avatarText: 'AL',
-    color: '#6366f1',
-    role: 'owner',
-  });
+  // Live collaborator presence derived from authenticated user + ProfileModal overrides
+  const [profileOverride, setProfileOverride] = useState<Partial<UserProfile>>({});
+  const currentUser: UserProfile = useMemo(() => {
+    const activeAuthUser = mounted ? authUser : null;
+    const id = activeAuthUser?.id || 'guest-user';
+    const name =
+      profileOverride.name ||
+      activeAuthUser?.name ||
+      activeAuthUser?.email?.split('@')[0] ||
+      'Collaborator';
+    return {
+      id,
+      name,
+      avatarText:
+        profileOverride.avatarText || getAvatarText(name, activeAuthUser?.email),
+      color: profileOverride.color || getColorForUser(id),
+      role: ownerId && activeAuthUser?.id === ownerId ? 'owner' : 'editor',
+    };
+  }, [mounted, authUser, ownerId, profileOverride]);
 
-  const [remotePeers, setRemotePeers] = useState<UserProfile[]>([
-    { id: 'peer-1', name: 'Tarun', avatarText: 'SJ', color: '#f43f5e', role: 'editor' },
-    { id: 'peer-2', name: 'kumar', avatarText: 'MC', color: '#10b981', role: 'editor' },
-  ]);
+  // Real-time Yjs + Hocuspocus collaboration state
+  const {
+    ydoc,
+    provider,
+    connectionStatus,
+    isSynced,
+    hasUnsyncedChanges,
+    remotePeers,
+    authError,
+  } = useCollaboration(documentId, authUser);
 
-  const [remoteCursors, setRemoteCursors] = useState<RemoteCursor[]>([
+  const hasSeededTemplateRef = useRef(false);
+  const saveStatus: 'saved' | 'saving' | 'idle' =
+    connectionStatus === 'offline'
+      ? 'idle'
+      : hasUnsyncedChanges || !isSynced
+        ? 'saving'
+        : 'saved';
+
+  // TipTap Instance (keep Collaboration + CollaborationCaret wired below!)
+  const editor = useEditor(
     {
-      id: 'peer-1',
-      name: 'Tarun',
-      color: '#f43f5e',
-      x: 32,
-      y: 175,
-      activeText: 'Reviewing milestones...',
-      lastUpdated: Date.now(),
-    },
-    {
-      id: 'peer-2',
-      name: 'kumar',
-      color: '#10b981',
-      x: 62,
-      y: 290,
-      activeText: 'Adding architecture RFC',
-      lastUpdated: Date.now(),
-    },
-  ]);
-
-  const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>('connected');
-  const [simulatedLatency, setSimulatedLatency] = useState(14);
-
-  // Initial document content
-  const startingContent = useMemo(() => {
-    if (typeof window !== 'undefined' && documentId) {
-      const saved = localStorage.getItem(`converge_doc_${documentId}`);
-      if (saved && saved.trim()) return saved;
-    }
-    if (initialTemplate) return initialTemplate.content;
-    return `
-      <h1>Untitled Document</h1>
-      <p>Start typing your thoughts, or press <strong>'/'</strong> for quick commands and formatting...</p>
-    `;
-  }, [documentId, initialTemplate]);
-
-  // TipTap Instance
-  const editor = useEditor({
-    immediatelyRender: false,
-    extensions: [
-      StarterKit.configure({
-        heading: { levels: [1, 2, 3] },
-      }),
-      Underline,
-      TextAlign.configure({
-        types: ['heading', 'paragraph'],
-      }),
-      Placeholder.configure({
-        placeholder: 'Write something brilliant, or type "/" for commands...',
-      }),
-      Table.configure({
-        resizable: true,
-        allowTableNodeSelection: true,
-        HTMLAttributes: {
-          class: 'tiptap-table border-collapse border border-slate-300 w-full my-4 table-fixed',
-          style: 'border-collapse: collapse; border: 1px solid #cbd5e1; width: 100%; table-layout: fixed; margin: 1.25rem 0;',
+      immediatelyRender: false,
+      extensions: [
+        StarterKit.configure({
+          heading: { levels: [1, 2, 3] },
+          undoRedo: false,
+          link: false,
+          underline: false,
+        }),
+        Collaboration.configure({ document: ydoc }),
+        ...(provider
+          ? [
+            CollaborationCaret.configure({
+              provider,
+              user: {
+                id: currentUser.id,
+                name: currentUser.name,
+                color: currentUser.color,
+              },
+            }),
+          ]
+          : []),
+        Underline,
+        TextAlign.configure({
+          types: ['heading', 'paragraph'],
+        }),
+        Placeholder.configure({
+          placeholder: 'Write something brilliant, or type "/" for commands...',
+        }),
+        Table.configure({
+          resizable: true,
+          allowTableNodeSelection: true,
+          HTMLAttributes: {
+            class: 'tiptap-table border-collapse border border-slate-300 w-full my-4 table-fixed',
+            style: 'border-collapse: collapse; border: 1px solid #cbd5e1; width: 100%; table-layout: fixed; margin: 1.25rem 0;',
+          },
+        }),
+        TableRow.configure({
+          HTMLAttributes: {
+            class: 'border-b border-slate-300',
+            style: 'border-bottom: 1px solid #cbd5e1;',
+          },
+        }),
+        TableHeader.configure({
+          HTMLAttributes: {
+            class: 'border border-slate-300 p-3 min-w-[100px] bg-slate-100 font-semibold text-left text-slate-900',
+            style: 'border: 1px solid #cbd5e1; padding: 10px 14px; min-width: 100px; background-color: #f1f5f9; font-weight: 600; text-align: left; color: #0f172a;',
+          },
+        }),
+        TableCell.configure({
+          HTMLAttributes: {
+            class: 'border border-slate-300 p-3 min-w-[100px] align-top text-slate-800',
+            style: 'border: 1px solid #cbd5e1; padding: 10px 14px; min-width: 100px; vertical-align: top;',
+          },
+        }),
+        Image.configure({
+          inline: false,
+          allowBase64: true,
+          HTMLAttributes: {
+            class: 'rounded-xl max-w-full h-auto my-6 border border-slate-200/80 shadow-md mx-auto transition-transform hover:scale-[1.01]',
+          },
+        }),
+        TaskList.configure({
+          HTMLAttributes: {
+            class: 'tiptap-task-list not-prose my-3 space-y-1.5',
+          },
+        }),
+        TaskItem.configure({
+          nested: true,
+          HTMLAttributes: {
+            class: 'tiptap-task-item flex items-start gap-2.5 leading-normal',
+          },
+        }),
+        Link.configure({
+          openOnClick: false,
+          HTMLAttributes: {
+            class: 'text-indigo-600 underline underline-offset-2 hover:text-indigo-800 cursor-pointer',
+          },
+        }),
+        TextStyle,
+        Color,
+        FontFamily,
+        FontSizeExtension,
+        Highlight.configure({
+          multicolor: true,
+        }),
+      ],
+      editorProps: {
+        attributes: {
+          class:
+            'tiptap-content focus:outline-none min-h-[950px] text-slate-800 leading-relaxed font-normal selection:bg-indigo-500/15 selection:text-indigo-900',
         },
-      }),
-      TableRow.configure({
-        HTMLAttributes: {
-          class: 'border-b border-slate-300',
-          style: 'border-bottom: 1px solid #cbd5e1;',
-        },
-      }),
-      TableHeader.configure({
-        HTMLAttributes: {
-          class: 'border border-slate-300 p-3 min-w-[100px] bg-slate-100 font-semibold text-left text-slate-900',
-          style: 'border: 1px solid #cbd5e1; padding: 10px 14px; min-width: 100px; background-color: #f1f5f9; font-weight: 600; text-align: left; color: #0f172a;',
-        },
-      }),
-      TableCell.configure({
-        HTMLAttributes: {
-          class: 'border border-slate-300 p-3 min-w-[100px] align-top text-slate-800',
-          style: 'border: 1px solid #cbd5e1; padding: 10px 14px; min-width: 100px; vertical-align: top;',
-        },
-      }),
-      Image.configure({
-        inline: false,
-        allowBase64: true,
-        HTMLAttributes: {
-          class: 'rounded-xl max-w-full h-auto my-6 border border-slate-200/80 shadow-md mx-auto transition-transform hover:scale-[1.01]',
-        },
-      }),
-      TaskList.configure({
-        HTMLAttributes: {
-          class: 'tiptap-task-list not-prose my-3 space-y-1.5',
-        },
-      }),
-      TaskItem.configure({
-        nested: true,
-        HTMLAttributes: {
-          class: 'tiptap-task-item flex items-start gap-2.5 leading-normal',
-        },
-      }),
-      Link.configure({
-        openOnClick: false,
-        HTMLAttributes: {
-          class: 'text-indigo-600 underline underline-offset-2 hover:text-indigo-800 cursor-pointer',
-        },
-      }),
-      TextStyle,
-      Color,
-      FontFamily,
-      FontSizeExtension,
-      Highlight.configure({
-        multicolor: true,
-      }),
-    ],
-    content: startingContent,
-    editorProps: {
-      attributes: {
-        class:
-          'tiptap-content focus:outline-none min-h-[950px] text-slate-800 leading-relaxed font-normal selection:bg-indigo-500/15 selection:text-indigo-900',
       },
     },
-  });
+    [ydoc, provider]
+  );
+
+  // Seed initial template once after sync if the Yjs document is still empty
+  useEffect(() => {
+    if (!editor || !isSynced || !initialTemplate || hasSeededTemplateRef.current) return;
+    if (ydoc.getXmlFragment('default').length === 0) {
+      editor.commands.setContent(initialTemplate.content);
+    }
+    hasSeededTemplateRef.current = true;
+  }, [editor, isSynced, initialTemplate, ydoc]);
+
+  // Keep Awareness user metadata in sync if profile changes
+  useEffect(() => {
+    if (!provider?.awareness) return;
+    provider.awareness.setLocalStateField('user', {
+      id: currentUser.id,
+      name: currentUser.name,
+      color: currentUser.color,
+    });
+  }, [provider, currentUser.id, currentUser.name, currentUser.color]);
 
   // Reactive Event Hook (selection, transactions)
   const { canUndo, canRedo, activeState, currentFont, currentFontSize } = useEditorEvents(editor);
-
-  // LocalStorage Auto-save Hook
-  const { saveStatus } = useDocumentStorage(documentId, editor);
 
   // Template insertion handler
   const handleApplyTemplate = useCallback(
@@ -280,8 +313,14 @@ export default function DocumentEditor({
         currentUser={currentUser}
         remotePeers={remotePeers}
         connectionStatus={connectionStatus}
-        simulatedLatency={simulatedLatency}
+        simulatedLatency={12}
       />
+
+      {authError && (
+        <div className="bg-rose-50 border-b border-rose-200 px-4 py-2 text-xs text-rose-700 text-center font-medium">
+          Collaboration connection rejected: {authError}. Make sure you are signed in and have access to this document.
+        </div>
+      )}
 
       {/* 2. FLOATING ISLAND TOOLBAR */}
       <EditorToolbar
@@ -310,10 +349,10 @@ export default function DocumentEditor({
         onApplyTemplate={handleApplyTemplate}
       />
 
-      {/* 7. MAIN CANVAS CONTAINER & REAL-TIME CURSORS */}
+      {/* 7. MAIN CANVAS CONTAINER (Live carets are rendered inline by CollaborationCaret) */}
       <EditorCanvas
         editor={editor}
-        remoteCursors={remoteCursors}
+        remoteCursors={[]}
         zoomLevel={zoomLevel}
         layoutMode={layoutMode}
       />
@@ -345,14 +384,19 @@ export default function DocumentEditor({
       <ShareModal
         isOpen={showShareModal}
         onClose={() => setShowShareModal(false)}
+        documentId={documentId}
         documentTitle={documentTitle}
+        ownerId={ownerId}
+        currentUserId={authUser?.id}
+        collaborators={collaborators}
+        onCollaboratorsChange={setCollaborators}
       />
 
       <ProfileModal
         isOpen={showProfileModal}
         onClose={() => setShowProfileModal(false)}
         currentUser={currentUser}
-        onSaveProfile={(updated) => setCurrentUser((u) => ({ ...u, ...updated }))}
+        onSaveProfile={(updated) => setProfileOverride((prev) => ({ ...prev, ...updated }))}
       />
     </div>
   );

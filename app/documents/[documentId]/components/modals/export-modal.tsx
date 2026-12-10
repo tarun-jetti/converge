@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Editor } from '@tiptap/react';
+import { tiptapJsonToMarkdown } from '../../utils/json-to-markdown';
 import {
   Download,
   FileText,
@@ -28,6 +29,15 @@ export function ExportModal({
 }: ExportModalProps) {
   const [copiedFormat, setCopiedFormat] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen || !editor) return null;
 
   const downloadFile = (filename: string, content: string, mimeType: string) => {
@@ -51,9 +61,9 @@ export function ExportModal({
   };
 
   const handleExportMarkdown = () => {
-    const text = editor.getText();
-    const cleanTitle = documentTitle.toLowerCase().replace(/\s+/g, '-');
-    downloadFile(`${cleanTitle}.md`, text, 'text/markdown;charset=utf-8');
+    const markdown = tiptapJsonToMarkdown(editor.getJSON());
+    const cleanTitle = (documentTitle || 'document').toLowerCase().replace(/\s+/g, '-');
+    downloadFile(`${cleanTitle}.md`, markdown, 'text/markdown;charset=utf-8');
   };
 
   const handleExportHTML = () => {
@@ -94,7 +104,12 @@ export function ExportModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-sm flex items-center justify-center p-4">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Export Document"
+      className="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-sm flex items-center justify-center p-4"
+    >
       <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-150 select-none">
         {/* Header */}
         <div className="p-5 border-b border-slate-100 flex items-center justify-between">

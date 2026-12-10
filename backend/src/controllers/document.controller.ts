@@ -84,3 +84,42 @@ export async function deleteDoc(
     next(error);
   }
 }
+
+export async function addCollaborator(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const document = await documentService.addCollaborator(
+      req.user!.userId,
+      req.params.id as string,
+      req.body.email
+    );
+    res.status(200).json({
+      message: 'Collaborator added successfully',
+      document,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function removeCollaborator(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    await documentService.removeCollaborator(
+      req.user!.userId,
+      req.params.id as string,
+      req.params.userId as string
+    );
+    res.status(200).json({
+      message: 'Collaborator removed successfully',
+    });
+  } catch (error) {
+    next(error);
+  }
+}

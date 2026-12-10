@@ -537,9 +537,12 @@ export function WorkspaceView() {
               <div className="space-y-1">
                 <Label className="text-xs text-slate-700">Name</Label>
                 <Input
+                  required
+                  minLength={2}
+                  maxLength={80}
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Your Name"
+                  placeholder="Your Name (min 2 chars)"
                   className="h-8 text-xs"
                 />
               </div>
@@ -560,9 +563,10 @@ export function WorkspaceView() {
               <Input
                 type="password"
                 required
+                minLength={authMode === 'register' ? 8 : 1}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
+                placeholder={authMode === 'register' ? 'At least 8 characters' : '••••••••'}
                 className="h-8 text-xs"
               />
             </div>

@@ -6,6 +6,8 @@ import {
   createDocumentSchema,
   updateDocumentSchema,
   documentIdParamSchema,
+  addCollaboratorSchema,
+  collaboratorParamSchema,
 } from '../schemas/document.js';
 
 const router = Router();
@@ -40,6 +42,18 @@ router.delete(
   '/:id',
   validate({ params: documentIdParamSchema }),
   docController.deleteDoc
+);
+
+router.post(
+  '/:id/collaborators',
+  validate({ params: documentIdParamSchema, body: addCollaboratorSchema }),
+  docController.addCollaborator
+);
+
+router.delete(
+  '/:id/collaborators/:userId',
+  validate({ params: collaboratorParamSchema }),
+  docController.removeCollaborator
 );
 
 export default router;

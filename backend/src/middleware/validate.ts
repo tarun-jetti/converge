@@ -22,10 +22,11 @@ export function validate(schemas: ValidationTarget) {
       next();
     } catch (error) {
       if (error instanceof ZodError) {
+        const firstMessage = error.issues[0]?.message || 'Invalid request payload';
         res.status(400).json({
           error: {
             code: 'VALIDATION_ERROR',
-            message: 'Invalid request payload',
+            message: firstMessage,
             details: error.flatten().fieldErrors,
           },
         });

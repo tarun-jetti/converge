@@ -150,6 +150,84 @@ export class DocumentService {
 
     return { success: true };
   }
+
+  // 6. Add collaborator by email (Owner Only)
+  async addCollaborator(ownerId: string, documentId: string, collaboratorEmail: string) {
+    // 1. Find the document by `documentId` (`select: { id: true, ownerId: true }`).
+    //    - If not found -> throw new AppError('Document not found', 404, 'DOCUMENT_NOT_FOUND')
+    //    - If `doc.ownerId !== ownerId` -> throw new AppError('Only the document owner can share this document', 403, 'FORBIDDEN')
+    // 2. Find the target user by `collaboratorEmail.toLowerCase()` (`prisma.user.findUnique`).
+    //    - If not found -> throw new AppError('No user registered with this email', 404, 'USER_NOT_FOUND')
+    // 3. Connect the user to `collaborators` via `prisma.document.update`,
+    //    returning the updated `collaborators` (`select: { id, name, email, avatarUrl }`).
+    const doc = await prisma.document.findUnique({
+      where: { id: documentId },
+      select: { id: true, ownerId: true },
+    });
+    if (!doc) {
+      throw new AppError('Document not found', 404, 'DOCUMENT_NOT_FOUND');
+    }
+    if (doc.ownerId !== ownerId) {
+      throw new AppError('Only the document owner can share this document', 403, 'FORBIDDEN');
+    }
+    
+    const targetUser = await prisma.user.findUnique({ where: { email: collaboratorEmail.toLowerCase() } });
+    if (!targetUser) {
+      throw new AppError('No user registered with this email', 404, 'USER_NOT_FOUND');
+    }
+
+    await prisma.document.update({
+      where: { id: documentId },
+      data: {
+        collaborators: {
+          connect: { id: targetUser.id },
+        },
+      },
+    });
+
+    return await prisma.document.findUnique({
+      where: { id: documentId },
+      select: {
+        collaborators: {
+          select: { id: true, name: true, email: true, avatarUrl: true },
+        },
+      },
+    });
+  }
+
+
+  // 7. Remove collaborator (Owner Only)
+  async removeCollaborator(ownerId: string, documentId: string, collaboratorUserId: string) {
+    // 1. Find the document (`select: { id: true, ownerId: true }`), check exists + `doc.ownerId === ownerId`.
+    // 2. Prevent removing the owner themselves (`collaboratorUserId === ownerId` -> 400 AppError).
+    // 3. Disconnect `collaboratorUserId` from `collaborators` via `prisma.document.update` and return `{ success: true }`.
+    const doc = await prisma.document.findUnique({
+      where: { id: documentId },
+      select: { id: true, ownerId: true },
+    });
+    if (!doc) {
+      throw new AppError('Document not found', 404, 'DOCUMENT_NOT_FOUND');
+    }
+    if (doc.ownerId !== ownerId) {
+      throw new AppError('Only the document owner can remove collaborators', 403, 'FORBIDDEN');
+    }
+    if (collaboratorUserId === ownerId) {
+      throw new AppError('Owner cannot be removed as a collaborator', 400, 'BAD_REQUEST');
+    }
+
+    await prisma.document.update({
+      where: { id: documentId },
+      data: {
+        collaborators: {
+          disconnect: { id: collaboratorUserId },
+        },
+      },
+    });
+
+    return { success: true };
+  }
+
+   
 }
 
 export const documentService = new DocumentService();

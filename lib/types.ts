@@ -7,14 +7,9 @@ export interface User {
 
 export interface DocumentCollaborator {
   id: string;
-  documentId: string;
-  userId: string;
-  role: 'owner' | 'editor' | 'viewer';
-  user?: {
-    id: string;
-    email: string;
-    name?: string | null;
-  };
+  email: string;
+  name?: string | null;
+  avatarUrl?: string | null;
 }
 
 export interface DocumentItem {
@@ -23,6 +18,7 @@ export interface DocumentItem {
   ownerId: string;
   createdAt: string;
   updatedAt: string;
+  owner?: DocumentCollaborator;
   collaborators?: DocumentCollaborator[];
 }
 
