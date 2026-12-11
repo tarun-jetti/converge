@@ -30,12 +30,14 @@
     "express": "^5.2.1",
     "ioredis": "^6.0.0",
     "jsonwebtoken": "^9.0.3",
+    "nodemailer": "^10.6.6",
     "prisma": "^6.19.3",
     "typescript": "^5.9.3",
     "yjs": "^13.6.32",
     "zod": "^4.6.2"
   },
   "devDependencies": {
+    "@types/nodemailer": "^8.0.2",
     "tsx": "^4.23.13"
   }
 }

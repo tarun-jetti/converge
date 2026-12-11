@@ -10,6 +10,7 @@ import {
   verifyVerificationToken,
 } from '../lib/auth.js';
 import { normalizeIdentifier } from '../lib/identifier.js';
+import { deliverOtp } from '../lib/otp-delivery.js';
 import {
   RequestOtpInput,
   VerifyOtpInput,
@@ -90,13 +91,18 @@ export class AuthService {
       },
     });
 
-    if (channel === 'phone') {
-      const host = getFrontendHostname();
-      console.log(
-        `[Auth OTP -> SMS ${value}]\nYour Converge verification code is ${code}.\n\n@${host} #${code}`
-      );
-    } else {
-      console.log(`[Auth OTP -> Email ${value}] Verification code: ${code}`);
+    let deliveryResult;
+    try {
+      deliveryResult = await deliverOtp({
+        channel,
+        recipient: value,
+        code,
+        frontendHost: getFrontendHostname(),
+      });
+    } catch (deliveryError) {
+      // Remove the undelivered OTP so the user is not blocked by the resend cooldown
+      await prisma.otpVerification.delete({ where: { id: otpId } }).catch(() => {});
+      throw deliveryError;
     }
 
     return {
@@ -104,7 +110,10 @@ export class AuthService {
       identifier: value,
       expiresInSeconds: OTP_TTL_MS / 1000,
       resendAfterSeconds: OTP_RESEND_COOLDOWN_MS / 1000,
-      ...(process.env.NODE_ENV !== 'production' ? { devOtp: code } : {}),
+      deliveryProvider: deliveryResult.provider,
+      ...(process.env.NODE_ENV !== 'production' && !deliveryResult.delivered
+        ? { devOtp: code }
+        : {}),
     };
   }
 
