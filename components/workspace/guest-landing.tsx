@@ -15,14 +15,10 @@ import { WORKSPACE_TEMPLATES } from './template-gallery';
 
 interface GuestLandingProps {
   onOpenAuth: () => void;
-  onDemoLogin: () => Promise<void>;
-  isDemoLoading: boolean;
 }
 
 export function GuestLanding({
   onOpenAuth,
-  onDemoLogin,
-  isDemoLoading,
 }: GuestLandingProps) {
   return (
     <div className="w-full">
@@ -49,25 +45,14 @@ export function GuestLanding({
           </p>
 
           {/* Action CTAs */}
-          <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 max-w-md mx-auto">
+          <div className="mt-8 flex items-center justify-center max-w-md mx-auto">
             <Button
               size="lg"
               onClick={onOpenAuth}
-              className="w-full sm:w-auto h-11 px-6 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-md shadow-indigo-600/20 text-sm gap-2"
+              className="w-full sm:w-auto h-11 px-7 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-md shadow-indigo-600/20 text-sm gap-2"
             >
-              <span>Get Started Free</span>
+              <span>Sign in or Create Account</span>
               <ArrowRight className="size-4" />
-            </Button>
-
-            <Button
-              size="lg"
-              variant="outline"
-              disabled={isDemoLoading}
-              onClick={onDemoLogin}
-              className="w-full sm:w-auto h-11 px-5 border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 font-medium rounded-xl text-sm gap-2"
-            >
-              <Sparkles className="size-4 text-indigo-500" />
-              <span>{isDemoLoading ? 'Entering Workspace...' : '1-Click Demo Review'}</span>
             </Button>
           </div>
 
@@ -104,7 +89,7 @@ export function GuestLanding({
                   {/* Simulated Remote Cursor 1 */}
                   <span className="inline-flex items-center gap-1 ml-1 px-1.5 py-0.5 rounded bg-indigo-500 text-[10px] font-bold text-white shadow-xs animate-bounce">
                     <MousePointer2 className="size-2.5 fill-current" />
-                    Tarun (Lead)
+                    Alex (Lead)
                   </span>
                 </p>
 
@@ -113,7 +98,7 @@ export function GuestLanding({
                   {/* Simulated Remote Cursor 2 */}
                   <span className="inline-flex items-center gap-1 ml-1 px-1.5 py-0.5 rounded bg-purple-500 text-[10px] font-bold text-white shadow-xs">
                     <MousePointer2 className="size-2.5 fill-current" />
-                    Alex (Design)
+                    Maya (Design)
                   </span>
                 </p>
               </div>
@@ -122,7 +107,7 @@ export function GuestLanding({
               <div className="pt-2 flex flex-wrap items-center justify-between text-xs text-slate-400 dark:text-slate-500 border-t border-slate-100 dark:border-slate-800">
                 <div className="flex items-center gap-4">
                   <span>Peers connected: <strong>2 active</strong></span>
-                  <span>Latency: <strong>4ms</strong></span>
+                  <span>Sync: <strong>Real-time WS</strong></span>
                   <span>Engine: <strong>Hocuspocus + Neon</strong></span>
                 </div>
                 <div>

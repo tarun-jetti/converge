@@ -108,7 +108,7 @@ export function ProfileModal({
           <button
             type="button"
             onClick={onClose}
-            className="w-full py-2.5 bg-slate-950 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition shadow-xs"
+            className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition shadow-xs"
           >
             Done
           </button>

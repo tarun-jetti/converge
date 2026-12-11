@@ -4,7 +4,8 @@ import { prisma } from '../../lib/prisma.js';
 export function registerEventHandlers(): void {
   // 1. User registration side-effects
   eventBus.on('user.registered', (data) => {
-    console.log(`[Event: user.registered] User registered: ${data.email} (${data.userId})`);
+    const contact = data.email || data.phone || data.userId;
+    console.log(`[Event: user.registered] User registered: ${contact} (${data.userId})`);
   });
 
   // 2. Document creation side-effects: attach owner as a collaborator

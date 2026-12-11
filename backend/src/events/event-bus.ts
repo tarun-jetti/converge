@@ -1,7 +1,12 @@
 import { EventEmitter } from 'events';
 
 export type EventMap = {
-  'user.registered': { userId: string; email: string; name?: string | null };
+  'user.registered': {
+    userId: string;
+    email?: string | null;
+    phone?: string | null;
+    name?: string | null;
+  };
   'document.created': { documentId: string; ownerId: string; title: string };
   'document.deleted': { documentId: string; ownerId: string };
 };

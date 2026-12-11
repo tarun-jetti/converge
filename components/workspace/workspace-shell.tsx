@@ -29,8 +29,9 @@ export function WorkspaceShell() {
     isAuthenticated,
     isLoading: isAuthLoading,
     login,
+    requestSignupOtp,
+    verifySignupOtp,
     register,
-    demoLogin,
     logout,
   } = useAuth();
 
@@ -56,7 +57,6 @@ export function WorkspaceShell() {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState<boolean>(false);
   const [selectedDeleteDoc, setSelectedDeleteDoc] = useState<DocumentItem | null>(null);
   const [isCreating, setIsCreating] = useState<boolean>(false);
-  const [isDemoLoading, setIsDemoLoading] = useState<boolean>(false);
 
   // 4. Create Document Handlers
   const handleCreateDocument = async (title: string = 'Untitled Document', templateId?: string) => {
@@ -100,15 +100,6 @@ export function WorkspaceShell() {
     await deleteDocument(id);
   };
 
-  const handleDemoLoginAction = async () => {
-    setIsDemoLoading(true);
-    try {
-      await demoLogin();
-    } finally {
-      setIsDemoLoading(false);
-    }
-  };
-
   return (
     <div className="min-h-screen flex flex-col bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100">
       {/* Top Navigation */}
@@ -137,8 +128,6 @@ export function WorkspaceShell() {
       ) : !isAuthenticated ? (
         <GuestLanding
           onOpenAuth={() => setAuthDialogOpen(true)}
-          onDemoLogin={handleDemoLoginAction}
-          isDemoLoading={isDemoLoading}
         />
       ) : (
         <main className="flex-1 pb-16">
@@ -229,8 +218,9 @@ export function WorkspaceShell() {
         open={authDialogOpen}
         onOpenChange={setAuthDialogOpen}
         onLogin={login}
+        onRequestOtp={requestSignupOtp}
+        onVerifyOtp={verifySignupOtp}
         onRegister={register}
-        onDemoLogin={demoLogin}
       />
 
       <RenameDialog

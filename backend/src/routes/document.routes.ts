@@ -8,6 +8,8 @@ import {
   documentIdParamSchema,
   addCollaboratorSchema,
   collaboratorParamSchema,
+  requestIdParamSchema,
+  respondCollabRequestSchema,
 } from '../schemas/document.js';
 
 const router = Router();
@@ -15,10 +17,7 @@ const router = Router();
 // Global auth enforcement across all document endpoints
 router.use(requireAuth);
 
-router.get(
-  '/',
-  docController.list
-);
+router.get('/', docController.list);
 
 router.post(
   '/',
@@ -26,10 +25,37 @@ router.post(
   docController.create
 );
 
+// Collaboration requests (must be registered before /:id)
+router.get('/requests/all', docController.listUserRequests);
+
+router.post(
+  '/requests/:requestId/respond',
+  validate({ params: requestIdParamSchema, body: respondCollabRequestSchema }),
+  docController.respondToRequest
+);
+
 router.get(
   '/:id',
   validate({ params: documentIdParamSchema }),
   docController.get
+);
+
+router.get(
+  '/:id/access-status',
+  validate({ params: documentIdParamSchema }),
+  docController.accessStatus
+);
+
+router.post(
+  '/:id/join-request',
+  validate({ params: documentIdParamSchema }),
+  docController.requestJoin
+);
+
+router.get(
+  '/:id/requests',
+  validate({ params: documentIdParamSchema }),
+  docController.listDocumentRequests
 );
 
 router.patch(

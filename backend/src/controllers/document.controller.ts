@@ -50,6 +50,38 @@ export async function get(
   }
 }
 
+export async function accessStatus(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const status = await documentService.getAccessStatus(
+      req.user!.userId,
+      req.params.id as string
+    );
+    res.status(200).json(status);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function requestJoin(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const result = await documentService.requestJoinByLink(
+      req.user!.userId,
+      req.params.id as string
+    );
+    res.status(result.hasAccess ? 200 : 201).json(result);
+  } catch (error) {
+    next(error);
+  }
+}
+
 export async function updateTitle(
   req: AuthenticatedRequest,
   res: Response,
@@ -91,14 +123,64 @@ export async function addCollaborator(
   next: NextFunction
 ): Promise<void> {
   try {
-    const document = await documentService.addCollaborator(
+    const rawIdentifier = (req.body.identifier ?? req.body.email ?? '') as string;
+    const result = await documentService.inviteCollaborator(
       req.user!.userId,
       req.params.id as string,
-      req.body.email
+      rawIdentifier
+    );
+    res.status(result.status === 'PENDING' ? 201 : 200).json(result);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function listUserRequests(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const data = await documentService.getUserCollaborationRequests(req.user!.userId);
+    res.status(200).json(data);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function listDocumentRequests(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const data = await documentService.getDocumentRequests(
+      req.user!.userId,
+      req.params.id as string
+    );
+    res.status(200).json(data);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function respondToRequest(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const result = await documentService.respondToCollaborationRequest(
+      req.user!.userId,
+      req.params.requestId as string,
+      req.body.action
     );
     res.status(200).json({
-      message: 'Collaborator added successfully',
-      document,
+      message:
+        result.status === 'ACCEPTED'
+          ? 'Collaboration request accepted'
+          : 'Collaboration request declined',
+      ...result,
     });
   } catch (error) {
     next(error);

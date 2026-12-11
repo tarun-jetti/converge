@@ -7,7 +7,8 @@ import { verifyToken } from './lib/auth.js';
 
 export interface CollabContext {
   userId: string;
-  email: string;
+  email?: string | null;
+  phone?: string | null;
   name?: string | null;
 }
 
@@ -79,7 +80,11 @@ export function createHocuspocusServer(port?: number) {
         throw new Error('Access denied');
       }
 
-      return { userId: payload.userId, email: payload.email };
+      return {
+        userId: payload.userId,
+        email: payload.email ?? null,
+        phone: payload.phone ?? null,
+      };
     },
       
 
@@ -108,6 +113,12 @@ export function createHocuspocusServer(port?: number) {
       });
     
      
+    },
+
+    async onStateless({ payload, connection }) {
+      if (typeof payload === 'string' && payload.startsWith('ping:')) {
+        connection.sendStateless(`pong:${payload.slice(5)}`);
+      }
     },
 
     async onConnect({ documentName }) {

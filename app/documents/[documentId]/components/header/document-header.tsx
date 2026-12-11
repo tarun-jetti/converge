@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import {
   Sparkles,
@@ -27,7 +27,8 @@ interface DocumentHeaderProps {
   currentUser: UserProfile;
   remotePeers: UserProfile[];
   connectionStatus: ConnectionStatus;
-  simulatedLatency: number;
+  latencyMs: number | null;
+  pendingJoinCount?: number;
 }
 
 export function DocumentHeader({
@@ -45,14 +46,11 @@ export function DocumentHeader({
   currentUser,
   remotePeers,
   connectionStatus,
-  simulatedLatency,
+  latencyMs,
+  pendingJoinCount = 0,
 }: DocumentHeaderProps) {
   const [localTitle, setLocalTitle] = useState(documentTitle);
   const [isEditing, setIsEditing] = useState(false);
-
-  useEffect(() => {
-    setLocalTitle(documentTitle);
-  }, [documentTitle]);
 
   const commitTitle = () => {
     setIsEditing(false);
@@ -117,7 +115,10 @@ export function DocumentHeader({
           ) : (
             <button
               type="button"
-              onClick={() => setIsEditing(true)}
+              onClick={() => {
+                setLocalTitle(documentTitle);
+                setIsEditing(true);
+              }}
               className="text-xs font-bold text-slate-900 hover:bg-slate-100 rounded-lg px-2 py-1 text-left truncate transition max-w-full"
               title="Click to rename document"
             >
@@ -200,7 +201,7 @@ export function DocumentHeader({
           currentUser={currentUser}
           remotePeers={remotePeers}
           connectionStatus={connectionStatus}
-          simulatedLatency={simulatedLatency}
+          latencyMs={latencyMs}
           onOpenProfile={onOpenProfile}
         />
 
@@ -220,10 +221,15 @@ export function DocumentHeader({
         <button
           type="button"
           onClick={onOpenShare}
-          className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold text-white bg-slate-950 hover:bg-slate-800 transition active:scale-95 shadow-xs"
+          className="relative flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition active:scale-95 shadow-xs"
         >
           <Share2 className="w-3.5 h-3.5" />
           <span>Share</span>
+          {pendingJoinCount > 0 && (
+            <span className="ml-0.5 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-amber-400 text-slate-950 text-[10px] font-extrabold">
+              {pendingJoinCount}
+            </span>
+          )}
         </button>
       </div>
     </header>

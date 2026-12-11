@@ -61,7 +61,7 @@ export function EditorToolbar({
   const btnClass = (isActive: boolean, disabled?: boolean) =>
     `p-1.5 rounded-lg transition-all duration-100 flex items-center justify-center ${
       isActive
-        ? 'bg-slate-900 text-white shadow-xs ring-1 ring-slate-900 scale-[1.02]'
+        ? 'bg-indigo-600 text-white shadow-xs ring-1 ring-indigo-600 scale-[1.02]'
         : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
     } ${disabled ? 'opacity-30 cursor-not-allowed' : 'active:scale-95'}`;
 
@@ -213,7 +213,7 @@ export function EditorToolbar({
           <button
             type="button"
             onMouseDown={(e) => e.preventDefault()}
-            onClick={() => (editor.chain().focus() as any).toggleTaskList().run()}
+            onClick={() => editor.chain().focus().toggleTaskList().run()}
             className={btnClass(activeState.isTaskList)}
             title="Task Checklist"
           >

@@ -10,21 +10,42 @@ datasource db {
 
 model User {
   id              String     @id @default(uuid())
-  email           String     @unique
+  email           String?    @unique
+  phone           String?    @unique
   password        String
   name            String?
   avatarUrl       String?
+  avatarColor     String?
   
   // 1. Documents this user created and owns
   ownedDocuments  Document[] @relation("DocumentOwner")
   
   // 2. All documents this user has worked on / collaborated on
   workedDocuments Document[] @relation("DocumentCollaborators")
+
+  // 3. Collaboration invites & join requests
+  collaborationRequests     CollaborationRequest[] @relation("CollaborationRequestUser")
+  sentCollaborationRequests CollaborationRequest[] @relation("CollaborationRequestInitiator")
   
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
 
   @@map("users")
+}
+
+model OtpVerification {
+  id         String    @id @default(uuid())
+  identifier String
+  channel    String
+  codeHash   String
+  attempts   Int       @default(0)
+  expiresAt  DateTime
+  verifiedAt DateTime?
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([identifier, createdAt])
+  @@map("otp_verifications")
 }
 
 model Document {
@@ -38,10 +59,31 @@ model Document {
   
   // 2. Everyone who has worked on this document
   collaborators User[]   @relation("DocumentCollaborators")
+
+  // 3. Collaboration invites & join requests
+  collaborationRequests CollaborationRequest[]
   
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
   @@index([ownerId])
   @@map("documents")
+}
+
+model CollaborationRequest {
+  id            String   @id @default(uuid())
+  documentId    String
+  document      Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  type          String   // 'INVITE' | 'JOIN_REQUEST'
+  status        String   @default("PENDING") // 'PENDING' | 'ACCEPTED' | 'REJECTED'
+  userId        String
+  user          User     @relation("CollaborationRequestUser", fields: [userId], references: [id], onDelete: Cascade)
+  requestedById String
+  requestedBy   User     @relation("CollaborationRequestInitiator", fields: [requestedById], references: [id], onDelete: Cascade)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([userId, status])
+  @@index([documentId, userId, status])
+  @@map("collaboration_requests")
 }

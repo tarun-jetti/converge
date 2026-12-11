@@ -2,13 +2,13 @@
 
 import React from 'react';
 import { UserProfile, ConnectionStatus } from '../../types';
-import { WifiOff } from 'lucide-react';
+import { WifiOff, Loader2 } from 'lucide-react';
 
 interface PresenceBarProps {
   currentUser: UserProfile;
   remotePeers: UserProfile[];
   connectionStatus: ConnectionStatus;
-  simulatedLatency: number;
+  latencyMs: number | null;
   onOpenProfile: () => void;
 }
 
@@ -16,21 +16,39 @@ export function PresenceBar({
   currentUser,
   remotePeers,
   connectionStatus,
-  simulatedLatency,
+  latencyMs,
   onOpenProfile,
 }: PresenceBarProps) {
   const allUsers = [currentUser, ...remotePeers];
 
   return (
     <div className="flex items-center gap-2.5">
-      {/* Network / Sync Status indicator */}
-      <div className="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100/90 border border-slate-200/80 text-[11px] font-medium text-slate-600">
+      {/* Real WebSocket Network / Sync Status indicator */}
+      <div
+        className="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100/90 border border-slate-200/80 text-[11px] font-medium text-slate-600"
+        title={
+          connectionStatus === 'connected'
+            ? latencyMs !== null
+              ? `Real-time WebSocket round-trip latency: ${latencyMs} ms`
+              : 'Connected to real-time room, measuring latency...'
+            : connectionStatus === 'connecting'
+              ? 'Connecting to real-time WebSocket server...'
+              : 'WebSocket disconnected'
+        }
+      >
         {connectionStatus === 'connected' ? (
           <>
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span className="font-mono text-slate-700">{simulatedLatency}ms</span>
+            <span className="font-mono text-slate-700">
+              {latencyMs !== null ? `${latencyMs}ms` : '...'}
+            </span>
             <span className="text-slate-300">&bull;</span>
             <span className="text-emerald-700 font-semibold">Live</span>
+          </>
+        ) : connectionStatus === 'connecting' ? (
+          <>
+            <Loader2 className="w-3 h-3 text-amber-500 animate-spin" />
+            <span className="text-amber-700 font-semibold">Connecting</span>
           </>
         ) : (
           <>

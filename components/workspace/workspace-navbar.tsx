@@ -56,7 +56,11 @@ export function WorkspaceNavbar({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  const userInitial = user?.name ? user.name.charAt(0).toUpperCase() : user?.email?.charAt(0).toUpperCase() || 'U';
+  const userInitial =
+    user?.name?.charAt(0).toUpperCase() ||
+    user?.email?.charAt(0).toUpperCase() ||
+    user?.phone?.slice(-2) ||
+    'U';
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-slate-200/80 dark:border-slate-800/80 bg-white/85 dark:bg-slate-950/85 backdrop-blur-md transition-colors">
@@ -130,7 +134,7 @@ export function WorkspaceNavbar({
                       {user?.name || 'Converge Member'}
                     </p>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                      {user?.email}
+                      {user?.email || user?.phone}
                     </p>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator className="my-1" />

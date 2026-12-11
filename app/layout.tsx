@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Converge — Real-Time Collaborative Workspace",
   description:
-    "Production-grade collaborative document workspace powered by CRDTs, sub-10ms synchronization, and rich block editing.",
+    "Real-time collaborative document workspace powered by CRDTs, WebSocket synchronization, and rich block editing.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

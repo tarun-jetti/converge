@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import { Editor } from '@tiptap/react';
+import Link from 'next/link';
 import {
   ListTree,
   BarChart2,
@@ -9,9 +10,8 @@ import {
   X,
   Hash,
   Clock,
-  FileText,
   ChevronRight,
-  Plus,
+  Home,
 } from 'lucide-react';
 import { getAllTemplates, DocTemplate } from '../../../templates';
 import { TableOfContentsHeading } from '../../types';
@@ -246,6 +246,20 @@ export function EditorSidebar({
             ))}
           </div>
         )}
+      </div>
+
+      {/* Footer Quick Link to Workspace */}
+      <div className="p-3 border-t border-slate-100 bg-slate-50/70">
+        <Link
+          href="/"
+          className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:text-indigo-700 hover:bg-white border border-transparent hover:border-slate-200/80 transition"
+        >
+          <span className="flex items-center gap-2">
+            <Home className="w-3.5 h-3.5 text-indigo-600" />
+            <span>Workspace &amp; History</span>
+          </span>
+          <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+        </Link>
       </div>
     </aside>
   );
